@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Calculator Agent</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Voice Calculator Agent</h1>
+            <p class="subtitle">Speak or type to perform calculations with live data</p>
+        </header>
+
+        <main>
+            <!-- Conversation Display -->
+            <div id="conversation" class="conversation">
+                <div class="message system">
+                    <div class="message-content">
+                        Welcome! I'm your voice-native calculator agent. I can help you:
+                        <ul>
+                            <li>Store variables (e.g., "Save 1.5 as My_Gold")</li>
+                            <li>Perform calculations (e.g., "Calculate My_Gold times 2420")</li>
+                            <li>Search for live data (e.g., "What's the current gold price?")</li>
+                            <li>Show audit trails (e.g., "How did you get that?")</li>
+                        </ul>
+                        You can speak or type your commands!
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Controls -->
+            <div class="input-section">
+                <div class="input-controls">
+                    <button id="voiceBtn" class="voice-btn" title="Click to speak">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                            <line x1="12" y1="19" x2="12" y2="23"></line>
+                            <line x1="8" y1="23" x2="16" y2="23"></line>
+                        </svg>
+                    </button>
+                    <input
+                        type="text"
+                        id="messageInput"
+                        placeholder="Type your message or click the microphone to speak..."
+                        class="message-input"
+                    >
+                    <button id="sendBtn" class="send-btn">Send</button>
+                </div>
+                <div id="voiceStatus" class="voice-status"></div>
+            </div>
+
+            <!-- Ledger Display -->
+            <div class="ledger-section">
+                <h3>Variable Ledger</h3>
+                <div id="ledger" class="ledger">
+                    <p class="empty-state">No variables stored yet</p>
+                </div>
+                <button id="clearLedgerBtn" class="clear-btn">Clear Ledger</button>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="actions">
+                <button id="auditBtn" class="action-btn">Show Audit Trail</button>
+                <button id="resetBtn" class="action-btn secondary">Reset Session</button>
+            </div>
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
