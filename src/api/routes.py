@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 import base64
 
-from src.agent.gemini_agent import GeminiAgent
+from src.agent.langgraph_agent import LangGraphAgent
 from src.services.transcription import TranscriptionService, MockTranscriptionService
 from src.api.models import (
     MessageRequest,
@@ -25,7 +25,8 @@ logger = setup_logger(__name__)
 router = APIRouter()
 
 # Global agent instance (in production, use session management)
-agent = GeminiAgent()
+# Using LangGraph with OpenAI primary and Gemini fallback
+agent = LangGraphAgent()
 transcription_service = None
 
 try:

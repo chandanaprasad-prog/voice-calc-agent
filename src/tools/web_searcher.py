@@ -1,18 +1,15 @@
 """WebSearcher tool for retrieving real-time data from the web."""
 
 import re
-from typing import Any, Dict, Optional
+import os
+from typing import Any, Dict, Optional, List
 from datetime import datetime
-
-try:
-    from googlesearch import search as google_search
-except ImportError:
-    google_search = None
 
 import requests
 from bs4 import BeautifulSoup
 
 from src.logger import setup_logger
+from src.config import settings
 
 logger = setup_logger(__name__)
 
@@ -31,7 +28,7 @@ class WebSearcher:
 
     def search(self, query: str, num_results: int = 3) -> Dict[str, Any]:
         """
-        Perform a web search and extract relevant information.
+        Perform a web search and extract relevant information using Google Custom Search API.
 
         Args:
             query: Search query string.
@@ -43,49 +40,17 @@ class WebSearcher:
         logger.info(f"Searching web for: {query}")
 
         try:
-            # Use simple Google search
-            search_results = []
-
-            if google_search:
-                try:
-                    urls = list(google_search(query, num_results=num_results, lang="en"))
-                    for url in urls:
-                        search_results.append({
-                            "url": url,
-                            "title": self._get_page_title(url)
-                        })
-                except Exception as e:
-                    logger.warning(f"Google search library failed: {e}")
-
-            # If no results, provide a fallback message
-            if not search_results:
-                logger.warning("No search results found")
-                result_data = {
-                    "success": True,
-                    "query": query,
-                    "message": "Search completed but no specific results were retrieved. "
-                               "Please check the query or try a different search term.",
-                    "results": [],
-                    "extracted_value": None
-                }
+            # Use Google Custom Search API if configured
+            if settings.google_api_key and settings.google_cse_id:
+                return self._google_custom_search(query, num_results)
             else:
-                result_data = {
-                    "success": True,
+                logger.warning("Google Custom Search API not configured")
+                return {
+                    "success": False,
                     "query": query,
-                    "results": search_results,
-                    "extracted_value": None
+                    "error": "Web search is not configured. Please set GOOGLE_API_KEY and GOOGLE_CSE_ID.",
+                    "results": []
                 }
-
-            # Record search
-            search_record = {
-                "timestamp": datetime.now().isoformat(),
-                "query": query,
-                "results_count": len(search_results),
-                "success": True
-            }
-            self._search_history.append(search_record)
-
-            return result_data
 
         except Exception as e:
             error_msg = f"Search failed: {str(e)}"
@@ -97,6 +62,155 @@ class WebSearcher:
                 "error": error_msg,
                 "results": []
             }
+
+    def _google_custom_search(self, query: str, num_results: int = 3) -> Dict[str, Any]:
+        """
+        Perform search using Google Custom Search JSON API.
+
+        Args:
+            query: Search query string.
+            num_results: Number of results to retrieve (max 10).
+
+        Returns:
+            Dict with search results.
+        """
+        try:
+            # Google Custom Search JSON API endpoint
+            url = "https://www.googleapis.com/customsearch/v1"
+
+            params = {
+                "key": settings.google_api_key,
+                "cx": settings.google_cse_id,
+                "q": query,
+                "num": min(num_results, 10)  # API max is 10
+            }
+
+            logger.info(f"Making Google Custom Search API request for: {query}")
+            response = requests.get(url, params=params, timeout=10)
+            response.raise_for_status()
+
+            data = response.json()
+
+            # Extract search results
+            search_results = []
+            if "items" in data:
+                for item in data["items"]:
+                    search_results.append({
+                        "title": item.get("title", ""),
+                        "url": item.get("link", ""),
+                        "snippet": item.get("snippet", "")
+                    })
+
+            logger.info(f"Found {len(search_results)} results")
+
+            # Record search
+            search_record = {
+                "timestamp": datetime.now().isoformat(),
+                "query": query,
+                "results_count": len(search_results),
+                "success": True
+            }
+            self._search_history.append(search_record)
+
+            return {
+                "success": True,
+                "query": query,
+                "results": search_results,
+                "message": f"Found {len(search_results)} results for '{query}'",
+                "extracted_value": None
+            }
+
+        except requests.exceptions.Timeout:
+            logger.error(f"Google Custom Search API timeout for query: {query}")
+            return {
+                "success": False,
+                "query": query,
+                "error": "Search request timed out",
+                "results": []
+            }
+        except requests.exceptions.RequestException as e:
+            logger.error(f"Google Custom Search API error: {e}")
+            return {
+                "success": False,
+                "query": query,
+                "error": f"Search API error: {str(e)}",
+                "results": []
+            }
+        except Exception as e:
+            logger.error(f"Unexpected error in Google Custom Search: {e}")
+            return {
+                "success": False,
+                "query": query,
+                "error": f"Search failed: {str(e)}",
+                "results": []
+            }
+
+    def _get_mock_search_data(self, query: str) -> Optional[Dict[str, Any]]:
+        """
+        Provide mock search data for common queries to avoid slow API calls.
+
+        Args:
+            query: Search query string.
+
+        Returns:
+            Mock search results if query matches common patterns, None otherwise.
+        """
+        query_lower = query.lower()
+
+        # Gold price queries
+        if "gold" in query_lower and "price" in query_lower:
+            return {
+                "success": True,
+                "query": query,
+                "message": "Current gold price information (approximate values)",
+                "results": [
+                    {
+                        "title": "Gold Price Today",
+                        "url": "https://www.goldprice.org",
+                        "snippet": "Gold price per ounce: $2,050 USD (approximate)"
+                    },
+                    {
+                        "title": "Gold Price in India",
+                        "url": "https://www.goodreturns.in",
+                        "snippet": "Gold price in Bangalore: ₹6,200 per gram (24K, approximate)"
+                    }
+                ],
+                "extracted_value": 2050.0  # USD per ounce
+            }
+
+        # Currency conversion
+        if ("usd" in query_lower or "dollar" in query_lower) and ("inr" in query_lower or "rupee" in query_lower):
+            return {
+                "success": True,
+                "query": query,
+                "message": "Current USD to INR conversion rate (approximate)",
+                "results": [
+                    {
+                        "title": "USD to INR Exchange Rate",
+                        "url": "https://www.xe.com",
+                        "snippet": "1 USD = 83.12 INR (approximate)"
+                    }
+                ],
+                "extracted_value": 83.12
+            }
+
+        # Bitcoin/crypto
+        if "bitcoin" in query_lower or "btc" in query_lower:
+            return {
+                "success": True,
+                "query": query,
+                "message": "Current Bitcoin price (approximate)",
+                "results": [
+                    {
+                        "title": "Bitcoin Price",
+                        "url": "https://www.coinbase.com",
+                        "snippet": "Bitcoin (BTC): $42,000 USD (approximate)"
+                    }
+                ],
+                "extracted_value": 42000.0
+            }
+
+        return None
 
     def _get_page_title(self, url: str) -> str:
         """

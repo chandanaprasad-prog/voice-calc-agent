@@ -4,6 +4,8 @@ from typing import Any, Dict, List, Optional
 import json
 
 import google.generativeai as genai
+from google.generativeai.types import content_types
+from google.ai.generativelanguage_v1beta.types import Type
 
 from src.config import settings
 from src.logger import setup_logger
@@ -34,11 +36,39 @@ class GeminiAgent:
         self.searcher = WebSearcher()
         self.audit = AuditTrail()
 
-        # Initialize model with function calling
-        self.model = genai.GenerativeModel(
-            model_name=settings.gemini_model,
-            tools=[self._get_function_declarations()]
-        )
+        # List of models to try in order of preference
+        # Prioritize models with better free tier limits (Dec 2025 quotas)
+        # Source: https://www.aifreeapi.com/en/posts/gemini-api-free-quota
+        model_fallbacks = [
+            "models/gemini-2.5-flash-lite",  # 1000 RPD, best free tier
+            "models/gemini-flash-lite-latest",  # Latest lite version
+            "models/gemini-2.0-flash-lite-001",  # 2.0 lite version
+            "models/gemini-2.0-flash",  # Standard 2.0 flash
+            "models/gemini-flash-latest",  # Points to stable version
+            "models/gemini-pro-latest",  # 100 RPD
+            settings.gemini_model,  # User-configured model as fallback
+        ]
+
+        # Try to initialize model with fallback
+        self.model = None
+        last_error = None
+
+        for model_name in model_fallbacks:
+            try:
+                logger.info(f"Attempting to initialize model: {model_name}")
+                self.model = genai.GenerativeModel(
+                    model_name=model_name,
+                    tools=self._get_function_declarations()
+                )
+                logger.info(f"Successfully initialized model: {model_name}")
+                break
+            except Exception as e:
+                last_error = e
+                logger.warning(f"Failed to initialize {model_name}: {str(e)}")
+                continue
+
+        if self.model is None:
+            raise RuntimeError(f"Failed to initialize any Gemini model. Last error: {last_error}")
 
         # Conversation history
         self.chat = self.model.start_chat(history=[])
@@ -57,14 +87,14 @@ class GeminiAgent:
                 "name": "set_variable",
                 "description": "Set or update a variable in the ledger with a name and value",
                 "parameters": {
-                    "type": "object",
+                    "type": Type.OBJECT,
                     "properties": {
                         "name": {
-                            "type": "string",
+                            "type": Type.STRING,
                             "description": "The name of the variable to set"
                         },
                         "value": {
-                            "type": "number",
+                            "type": Type.NUMBER,
                             "description": "The numeric value to assign to the variable"
                         }
                     },
@@ -75,10 +105,10 @@ class GeminiAgent:
                 "name": "get_variable",
                 "description": "Retrieve the value of a variable from the ledger",
                 "parameters": {
-                    "type": "object",
+                    "type": Type.OBJECT,
                     "properties": {
                         "name": {
-                            "type": "string",
+                            "type": Type.STRING,
                             "description": "The name of the variable to retrieve"
                         }
                     },
@@ -89,14 +119,14 @@ class GeminiAgent:
                 "name": "calculate",
                 "description": "Perform a mathematical calculation using Python. Variables from the ledger can be referenced.",
                 "parameters": {
-                    "type": "object",
+                    "type": Type.OBJECT,
                     "properties": {
                         "expression": {
-                            "type": "string",
+                            "type": Type.STRING,
                             "description": "Python expression to evaluate (e.g., 'MY_GOLD * 2420')"
                         },
                         "variables": {
-                            "type": "object",
+                            "type": Type.OBJECT,
                             "description": "Dictionary of variable names and values to use in the calculation"
                         }
                     },
@@ -107,10 +137,10 @@ class GeminiAgent:
                 "name": "web_search",
                 "description": "Search the web for real-time information like prices, conversion rates, or current data",
                 "parameters": {
-                    "type": "object",
+                    "type": Type.OBJECT,
                     "properties": {
                         "query": {
-                            "type": "string",
+                            "type": Type.STRING,
                             "description": "Search query (e.g., 'current gold price per ounce USD')"
                         }
                     },
@@ -121,7 +151,7 @@ class GeminiAgent:
                 "name": "get_audit_trail",
                 "description": "Get the audit trail showing how the last calculation was performed",
                 "parameters": {
-                    "type": "object",
+                    "type": Type.OBJECT,
                     "properties": {}
                 }
             },
@@ -129,7 +159,7 @@ class GeminiAgent:
                 "name": "clear_ledger",
                 "description": "Clear all variables from the ledger",
                 "parameters": {
-                    "type": "object",
+                    "type": Type.OBJECT,
                     "properties": {}
                 }
             }

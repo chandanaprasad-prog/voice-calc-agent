@@ -70,3 +70,7 @@ dmypy.json
 # Temporary files
 *.tmp
 temp/
+nul
+
+# Test files (local testing only)
+test_*.py

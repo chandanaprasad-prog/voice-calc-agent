@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m venv:*)",
+      "Bash(curl:*)",
+      "Bash(taskkill:*)",
+      "Bash(./venv/Scripts/python -c \"import google.generativeai as genai; genai.configure(api_key=''AIzaSyBjQ76-Gg-VytZa-sFP5bUSuNPJX-ColjA''); models = genai.list_models(); [print(f''{m.name} - {m.display_name}'') for m in models if ''generateContent'' in m.supported_generation_methods]\")",
+      "Bash(./venv/Scripts/python:*)",
+      "Bash(timeout /t 5 /nobreak)",
+      "Bash(ping:*)",
+      "WebSearch",
+      "WebFetch(domain:ai.google.dev)",
+      "Bash(python:*)",
+      "Bash(findstr:*)",
+      "Bash(./venv/Scripts/python.exe:*)",
+      "Bash(dir:*)",
+      "Bash(git add:*)"
+    ]
+  }
+}

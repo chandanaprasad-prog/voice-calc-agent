@@ -7,9 +7,18 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
-    # Gemini API Configuration
+    # OpenAI API Configuration
+    openai_api_key: str
+    openai_model: str = "gpt-4o"
+
+    # LLM Selection
+    primary_llm: str = "openai"
+    enable_llm_fallback: bool = True
+    fallback_threshold: int = 2
+
+    # Gemini API Configuration (for fallback)
     gemini_api_key: str
-    gemini_model: str = "gemini-1.5-pro"
+    gemini_model: str = "models/gemini-2.5-flash-lite"
 
     # Deepgram API Configuration
     deepgram_api_key: str
