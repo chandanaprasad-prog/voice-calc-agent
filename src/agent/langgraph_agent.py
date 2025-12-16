@@ -202,13 +202,13 @@ class LangGraphAgent:
         """Fallback to Gemini with model fallback list."""
         logger.debug("Processing with Gemini (fallback)")
 
-        # List of Gemini models to try in order (prioritizing available free tier models)
+        # List of valid Gemini models to try in order
+        # Only use models that work with LangChain ChatGoogleGenerativeAI
         gemini_models = [
-            "gemini-1.5-flash",  # Stable, widely available
-            "gemini-1.5-flash-latest",  # Latest 1.5 flash
-            "gemini-2.0-flash-exp",  # Experimental 2.0 (high limits)
-            "gemini-1.5-pro",  # Pro model (more capable)
-            "gemini-pro",  # Classic pro
+            "gemini-2.0-flash-exp",  # Experimental 2.0 (highest limits, most recommended)
+            "models/gemini-2.0-flash-lite",  # 2.0 lite version
+            "models/gemini-2.0-flash-thinking-exp-01-21",  # Thinking model
+            "models/gemini-exp-1206",  # Experimental model
             settings.gemini_model,  # User configured model as last resort
         ]
 

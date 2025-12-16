@@ -14,7 +14,17 @@
       "Bash(findstr:*)",
       "Bash(./venv/Scripts/python.exe:*)",
       "Bash(dir:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$(cat <<''EOF''\nfeat: Add multi-LLM support with OpenAI primary and Gemini fallback\n\nMajor improvements to agent architecture and reliability:\n\n🚀 Features:\n- Implement LangGraph-based agent with OpenAI (GPT-4o-mini) as primary LLM\n- Add automatic fallback to Gemini when OpenAI hits rate limits\n- Multi-model fallback for Gemini (tries 6 different models)\n- LangChain tool adapters for seamless integration\n- Enhanced error handling and retry logic\n\n🔧 Technical Changes:\n- New LangGraphAgent class with stateful workflow\n- Intelligent LLM routing based on failure detection\n- Retry path in graph workflow for automatic fallback\n- Configurable LLM selection via environment variables\n- Updated configuration to support dual-LLM setup\n\n🐛 Bug Fixes:\n- Fix rate limit handling - now properly falls back to Gemini\n- Improve error messages for quota exhaustion\n- Add proper error propagation in graph workflow\n\n📚 Documentation:\n- Update .env.example with new OpenAI and LLM selection configs\n- Add detailed configuration options for fallback behavior\n\nThis update makes the application more resilient to API rate limits\nby automatically switching to Gemini when OpenAI quotas are exceeded.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>\nEOF\n)\")",
+      "Bash(gh:*)",
+      "Bash(git remote add:*)",
+      "Bash(netstat:*)",
+      "Bash(venvScriptspython.exe -c \"import langgraph; print(''✅ langgraph installed in venv'')\")",
+      "Bash(./venv/Scripts/python.exe -c \"import langgraph; print(''✅ Dependencies installed in venv'')\")",
+      "Bash(timeout 5 ./venv/Scripts/python.exe:*)",
+      "Bash(pkill:*)",
+      "Bash(git commit:*)",
+      "Bash(git push)"
     ]
   }
 }
